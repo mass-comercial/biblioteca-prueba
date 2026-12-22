@@ -340,9 +340,9 @@
           return;
         }
         renderLibro(data.libro);
-      } catch (err) {
-        mostrarError('Error de conexión', 'No se pudo consultar el catálogo. Revisa tu conexión e inténtalo de nuevo.');
-      }
+} catch (err) {
+  mostrarError('Error de conexión', 'Detalle técnico: ' + err.message);
+}
     }
 
     async function enviar() {
