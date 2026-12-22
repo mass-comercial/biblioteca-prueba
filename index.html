@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biblioteca de Oficina</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eef2f6;
+      margin: 0;
+      padding: 20px 16px;
+      display: flex;
+      justify-content: center;
+      color: #1f2937;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      max-width: 420px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .header-id {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      display: none;
+    }
+    .body-content {
+      padding: 24px;
+    }
+    .loader-wrap {
+      text-align: center;
+      padding: 32px 0;
+      color: #64748b;
+      font-size: 14px;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3.5px solid #e2e8f0;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      margin: 0 auto 12px auto;
+      animation: girar 0.8s linear infinite;
+    }
+    @keyframes girar {
+      to { transform: rotate(360deg); }
+    }
+    .portada-wrap {
+      display: none;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .portada {
+      width: 140px;
+      max-height: 210px;
+      object-fit: cover;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .disponible { background: #dcfce7; color: #166534; }
+    .prestado { background: #fee2e2; color: #991b1b; }
+    .categoria { background: #f1f5f9; color: #475569; display: none; }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 4px 0;
+      text-align: center;
+      line-height: 1.25;
+      color: #0f172a;
+    }
+    .autor {
+      color: #64748b;
+      font-size: 15px;
+      margin: 0 0 18px 0;
+      text-align: center;
+    }
+    .resumen {
+      background: #f8fafc;
+      border-left: 3px solid #2563eb;
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #334155;
+      margin-bottom: 22px;
+      display: none;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #475569;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 15px;
+      margin-bottom: 16px;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: #2563eb;
+    }
+    .saludo {
+      background: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      color: #334155;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .link-cambiar {
+      color: #2563eb;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:active { opacity: 0.85; }
+    .btn-llevar { background: #2563eb; }
+    .btn-devolver { background: #16a34a; }
+    .btn-reintentar { background: #475569; margin-top: 8px; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .msg {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+    }
+    .msg-ok { background: #dcfce7; color: #166534; }
+    .msg-err { background: #fee2e2; color: #991b1b; }
+    #contenidoLibro, #bloqueError { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <span>Biblioteca de Oficina</span>
+      <span id="headerId" class="header-id"></span>
+    </div>
+
+    <div class="body-content">
+      <div id="bloqueCarga" class="loader-wrap">
+        <div class="spinner"></div>
+        <div>Cargando ficha del libro...</div>
+      </div>
+
+      <div id="bloqueError">
+        <h1 id="errTitulo">No se pudo cargar el libro</h1>
+        <p id="errDetalle" class="autor"></p>
+        <button class="btn-reintentar" onclick="cargarLibro()">Reintentar</button>
+      </div>
+
+      <div id="contenidoLibro">
+        <div id="portadaWrap" class="portada-wrap">
+          <img id="portadaImg" class="portada" alt="Portada" referrerpolicy="no-referrer"
+            onerror="document.getElementById('portadaWrap').style.display='none'">
+        </div>
+
+        <div class="badges">
+          <span id="estadoBadge" class="badge disponible">Disponible</span>
+          <span id="categoriaBadge" class="badge categoria"></span>
+        </div>
+
+        <h1 id="tituloLibro"></h1>
+        <p id="autorLibro" class="autor"></p>
+        <div id="resumenLibro" class="resumen"></div>
+
+        <div id="bloqueInput">
+          <label for="usuario">Tu nombre o correo (solo la primera vez):</label>
+          <input type="text" id="usuario" placeholder="Ej. Juan Pérez">
+        </div>
+
+        <div id="bloqueSaludo" class="saludo">
+          <span>Hola, <b id="nombreGuardado"></b></span>
+          <span class="link-cambiar" onclick="cambiarUsuario()">Cambiar</span>
+        </div>
+
+        <button id="btnAccion" class="btn-llevar" onclick="enviar()">Me lo llevo</button>
+        <div id="mensaje" class="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxIdt_tJovHgZWWAIPyWSa4MjAXt16dZq8lfZM6CD9cJ8VofGqfzQcdKnun0k-umcGd6w/exec';
+
+    const params = new URLSearchParams(window.location.search);
+    const idLibro = (params.get('id') || '').trim();
+    let estadoActual = 'Disponible';
+
+    function mostrarBloque(nombre) {
+      document.getElementById('bloqueCarga').style.display = (nombre === 'carga') ? 'block' : 'none';
+      document.getElementById('bloqueError').style.display = (nombre === 'error') ? 'block' : 'none';
+      document.getElementById('contenidoLibro').style.display = (nombre === 'libro') ? 'block' : 'none';
+    }
+
+    function mostrarError(titulo, detalle) {
+      document.getElementById('errTitulo').textContent = titulo;
+      document.getElementById('errDetalle').textContent = detalle;
+      mostrarBloque('error');
+    }
+
+    function cargarUsuarioGuardado() {
+      const guardado = localStorage.getItem('biblio_usuario');
+      if (guardado) {
+        document.getElementById('usuario').value = guardado;
+        document.getElementById('nombreGuardado').textContent = guardado;
+        document.getElementById('bloqueInput').style.display = 'none';
+        document.getElementById('bloqueSaludo').style.display = 'flex';
+      }
+    }
+
+    function cambiarUsuario() {
+      document.getElementById('bloqueInput').style.display = 'block';
+      document.getElementById('bloqueSaludo').style.display = 'none';
+      document.getElementById('usuario').focus();
+    }
+
+    function actualizarUIEstado(estado, usuarioActual) {
+      estadoActual = estado;
+      const badge = document.getElementById('estadoBadge');
+      const btn = document.getElementById('btnAccion');
+      const esDisponible = estado.toLowerCase() === 'disponible';
+
+      if (esDisponible) {
+        badge.className = 'badge disponible';
+        badge.textContent = 'Disponible';
+        btn.className = 'btn-llevar';
+        btn.textContent = 'Me lo llevo';
+      } else {
+        badge.className = 'badge prestado';
+        badge.textContent = usuarioActual ? 'Prestado a ' + usuarioActual : 'Prestado';
+        btn.className = 'btn-devolver';
+        btn.textContent = 'Lo devuelvo';
+      }
+    }
+
+    function renderLibro(libro) {
+      document.title = (libro.titulo || 'Libro') + ' | Biblioteca de Oficina';
+
+      const headerId = document.getElementById('headerId');
+      headerId.textContent = libro.id;
+      headerId.style.display = 'inline-block';
+
+      const portadaWrap = document.getElementById('portadaWrap');
+      if (libro.portada) {
+        document.getElementById('portadaImg').src = libro.portada;
+        portadaWrap.style.display = 'flex';
+      } else {
+        portadaWrap.style.display = 'none';
+      }
+
+      const catBadge = document.getElementById('categoriaBadge');
+      if (libro.categoria) {
+        catBadge.textContent = libro.categoria;
+        catBadge.style.display = 'inline-block';
+      } else {
+        catBadge.style.display = 'none';
+      }
+
+      document.getElementById('tituloLibro').textContent = libro.titulo || 'Sin título';
+      document.getElementById('autorLibro').textContent = libro.autor || '';
+
+      const resumenEl = document.getElementById('resumenLibro');
+      if (libro.resumen) {
+        resumenEl.textContent = libro.resumen;
+        resumenEl.style.display = 'block';
+      } else {
+        resumenEl.style.display = 'none';
+      }
+
+      actualizarUIEstado(libro.estado || 'Disponible', libro.usuarioActual || '');
+      cargarUsuarioGuardado();
+      mostrarBloque('libro');
+    }
+
+    async function cargarLibro() {
+      if (!idLibro) {
+        mostrarError('Falta el código', 'Abre este enlace con el parámetro de un libro, por ejemplo: ?id=L01');
+        return;
+      }
+
+      mostrarBloque('carga');
+      try {
+        const res = await fetch(API_URL + '?id=' + encodeURIComponent(idLibro) + '&t=' + Date.now());
+        const data = await res.json();
+
+        if (!data.ok) {
+          mostrarError('Libro no encontrado', data.error || ('El código ' + idLibro + ' no existe en el catálogo.'));
+          return;
+        }
+        renderLibro(data.libro);
+      } catch (err) {
+        mostrarError('Error de conexión', 'No se pudo consultar el catálogo. Revisa tu conexión e inténtalo de nuevo.');
+      }
+    }
+
+    async function enviar() {
+      const usuario = document.getElementById('usuario').value.trim();
+      if (!usuario) {
+        alert('Por favor escribe tu nombre o correo.');
+        return;
+      }
+
+      localStorage.setItem('biblio_usuario', usuario);
+      document.getElementById('nombreGuardado').textContent = usuario;
+      document.getElementById('bloqueInput').style.display = 'none';
+      document.getElementById('bloqueSaludo').style.display = 'flex';
+
+      const accion = (estadoActual.toLowerCase() === 'disponible') ? 'Préstamo' : 'Devolución';
+      const btn = document.getElementById('btnAccion');
+      const msg = document.getElementById('mensaje');
+
+      msg.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Registrando...';
+
+      try {
+        // Se envía como text/plain para evitar bloqueos CORS preflight en Apps Script
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ id: idLibro, accion: accion, usuario: usuario })
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+          throw new Error(data.error || 'No se pudo registrar el movimiento.');
+        }
+
+        msg.className = 'msg msg-ok';
+        msg.textContent = (accion === 'Préstamo')
+          ? '¡Listo, ' + usuario + '! Disfruta la lectura.'
+          : '¡Gracias, ' + usuario + '! Libro devuelto correctamente.';
+        msg.style.display = 'block';
+
+        actualizarUIEstado(data.nuevoEstado, data.usuarioActual);
+      } catch (err) {
+        msg.className = 'msg msg-err';
+        msg.textContent = 'Error: ' + err.message;
+        msg.style.display = 'block';
+        actualizarUIEstado(estadoActual, '');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    cargarLibro();
+  </script>
+</body>
+</html>
